@@ -1,0 +1,27 @@
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Runtime security data
+baseline.json
+baseline_backup.json
+security.log
+*.log
+
+# Local test files
+test_files/
+
+# macOS files
+.DS_Store
+
+# Editor settings
+.vscode/
+
+# Local environment secrets
+.env
+.env.*
