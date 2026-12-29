@@ -27,14 +27,39 @@ def validate_baseline(file_hashes):
     if not isinstance(file_hashes, dict):
         return False
 
-    for file_path, file_hash in file_hashes.items():
+    for file_path, metadata in file_hashes.items():
+        
         if not isinstance(file_path, str) or not file_path.strip():
             return False
         
-        if not isinstance(file_hash, str):
+        if not isinstance(metadata, dict):
             return False 
         
+        if set(metadata) != {
+            "sha256", "permissions", "uid", "gid"
+        }:
+            return False
+        
+        file_hash = metadata["sha256"]
+        permissions = metadata["permissions"]
+        uid = metadata["uid"]
+        gid = metadata["gid"]
+
+        if not isinstance(file_hash, str):
+            return False
+        
         if not re.fullmatch(r"[a-f0-9]{64}", file_hash):
+            return False
+        
+        if not isinstance(permissions, str):
+            return False
+        
+        if not re.fullmatch(r"[0-7]{4}", permissions):
+            return False
+        
+        if type(uid) is not int or uid < 0:
+            return False
+        if type(gid) is not int or gid < 0:
             return False
         
     return True

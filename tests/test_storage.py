@@ -44,11 +44,21 @@ class TestStorage(unittest.TestCase):
         self.addCleanup(key_patch.stop)
 
         self.original = {
-            "example.txt": "a" * 64
+            "example.txt": {
+                "sha256": "a" * 64,
+                "permissions": "0644",
+                "uid": 501,
+                "gid": 20
+            }
         }
 
         self.updated = {
-            "example.txt": "b" * 64
+            "example.txt": {
+                "sha256": "b" * 64,
+                "permissions": "0600",
+                "uid": 501,
+                "gid": 20
+            }
         }
 
     def test_secure_permissions(self):
@@ -105,7 +115,7 @@ class TestStorage(unittest.TestCase):
             self.baseline_path.read_text()
         )
 
-        baseline["files"]["example.txt"] = "c" * 64
+        baseline["files"]["example.txt"]["sha256"] = "c" * 64
 
         self.baseline_path.write_text(
             json.dumps(baseline)

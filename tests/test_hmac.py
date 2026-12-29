@@ -43,7 +43,12 @@ class TestHMAC(unittest.TestCase):
         self.addCleanup(key_patch.stop)
 
         self.file_hashes = {
-            "example.txt": "a" * 64
+            "example.txt": {
+                "sha256": "a" * 64,
+                "permissions": "0644",
+                "uid": 501,
+                "gid": 20
+            }
         }
 
     def test_valid_hmac(self):
@@ -61,7 +66,7 @@ class TestHMAC(unittest.TestCase):
             self.baseline_path.read_text()
         )
 
-        baseline["files"]["example.txt"] = "b" * 64
+        baseline["files"]["example.txt"]["sha256"] = "b" * 64
 
         self.baseline_path.write_text(
             json.dumps(baseline)
@@ -92,6 +97,22 @@ class TestHMAC(unittest.TestCase):
         )
 
         with self.assertRaises(BaselineError):
+            load_baseline()
+
+    def test_tampered_permissions(self):
+        save_baseline(self.file_hashes)
+
+        baseline = json.loads(
+            self.baseline_path.read_text()
+        )
+
+        baseline["files"]["example.txt"]["permissions"] = "0777"
+
+        self.baseline_path.write_text(
+            json.dumps(baseline)
+        )
+
+        with self.assertRaises(BaselineAuthenticationError):
             load_baseline()
 
 

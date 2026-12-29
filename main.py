@@ -9,7 +9,7 @@ from baseline import (
     BaselineError,
     BaselineAuthenticationError
 )
-from monitor import compare_files
+from monitor import compare_files, describe_changes
 from logger import log_changes
 
 
@@ -61,7 +61,15 @@ def main():
                 print("[ADDED]", file_path)
 
             for file_path in modified:
-                print("[MODIFIED]", file_path)
+                changes = describe_changes(
+                    baseline[file_path],
+                    current_files[file_path]
+                )
+
+                print(
+                    f"[MODIFIED] {file_path}"
+                    f"({', '.join(changes)})"
+                )
 
             for file_path in deleted:
                 print("[DELETED]", file_path)

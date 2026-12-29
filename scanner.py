@@ -43,7 +43,9 @@ def scan_directory(folder_path):
                     print(f"Skipping special file: {file_path}")
                     continue
 
-                file_hashes[file_path] = hash_file(file_path)
+                file_hashes[file_path] = hash_file(
+                    file_path,
+                    include_metadata=True)
 
             except OSError as error:
                 raise OSError(

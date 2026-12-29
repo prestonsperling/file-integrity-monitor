@@ -2,7 +2,21 @@ import hashlib
 import os
 import stat
 
-def hash_file(file_path):
+
+def file_state(info):
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_mode,
+        info.st_uid,
+        info.st_gid,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns
+    )
+
+
+def hash_file(file_path, include_metadata=False):
     sha256 = hashlib.sha256()
 
     flags = (
@@ -29,4 +43,23 @@ def hash_file(file_path):
 
             sha256.update(data)
 
-    return sha256.hexdigest()
+        final_info = os.fstat(file.fileno())
+
+        if file_state(file_info) != file_state(final_info):
+            raise OSError(
+                f"File changed during scanning: {file_path}"
+            )
+    
+    file_hash = sha256.hexdigest()
+
+    if include_metadata:
+        return {
+            "sha256": file_hash,
+            "permissions": format(
+                stat.S_IMODE(file_info.st_mode), "04o"
+            ),
+            "uid": file_info.st_uid,
+            "gid": file_info.st_gid
+        }
+    
+    return file_hash

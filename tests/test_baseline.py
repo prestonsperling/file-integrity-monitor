@@ -3,8 +3,17 @@ from baseline import validate_baseline
 
 
 class TestBaselineValidation(unittest.TestCase):
+
+    def setUp(self):
+        self.metadata = {
+            "sha256": "a" * 64,
+            "permissions": "0644",
+            "uid": 501,
+            "gid": 20
+        }
+
     def test_valid_baseline(self):
-        baseline = {"example.txt": "a" * 64}
+        baseline = {"example.txt": self.metadata}
         self.assertTrue(validate_baseline(baseline))
 
     def test_invalid_structure(self):
@@ -12,23 +21,48 @@ class TestBaselineValidation(unittest.TestCase):
             self.assertFalse(validate_baseline(baseline))
 
     def test_invalid_hash_length(self):
-        baseline = {"example.txt": "abc"}
-        self.assertFalse(validate_baseline(baseline))
+        self.metadata["sha256"] = "abc"
+        self.assertFalse(
+            validate_baseline({"example.txt": self.metadata})
+        )
 
     def test_invalid_hash_characters(self):
-        baseline = {"example.txt": "z" * 64}
-        self.assertFalse(validate_baseline(baseline))
+        self.metadata["sha256"] = "z" * 64
+        self.assertFalse(
+            validate_baseline({"example.txt": self.metadata})
+        )
 
     def test_invalid_hash_type(self):
-        baseline = {"example.txt": 12345}
-        self.assertFalse(validate_baseline(baseline))
+        self.metadata["sha256"] = 12345
+        self.assertFalse(
+            validate_baseline({"example.txt": self.metadata})
+        )
 
     def test_empty_file_path(self):
-        baseline = {"": "a" * 64}
-        self.assertFalse(validate_baseline(baseline))
+        self.assertFalse(
+            validate_baseline({"": self.metadata})
+        )
 
     def test_empty_baseline(self):
         self.assertTrue(validate_baseline({}))
+
+    def test_invalid_permissions(self):
+        self.metadata["permissions"] = "0999"
+        self.assertFalse(
+            validate_baseline({"example.txt": self.metadata})
+        )
+
+    def test_invalid_uid(self):
+        self.metadata["uid"] = "501"
+        self.assertFalse(
+            validate_baseline({"example.txt": self.metadata})
+        )
+
+    def test_invalid_gid(self):
+        self.metadata["gid"] = -1
+        self.assertFalse(
+            validate_baseline({"example.txt": self.metadata})
+        )
 
 
 if __name__ == "__main__":

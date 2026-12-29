@@ -30,7 +30,7 @@ class TestScanner(unittest.TestCase):
             results = scan_directory(folder)
 
             self.assertEqual(
-                results[str(test_file)],
+                results[str(test_file)]["sha256"],
                 hash_file(test_file)
             )
 
@@ -91,6 +91,29 @@ class TestScanner(unittest.TestCase):
 
             with self.assertRaises(OSError):
                 hash_file(link)
+
+    def test_file_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            test_file = Path(folder) / "example.txt"
+            test_file.write_text("Test data")
+            test_file.chmod(0o640)
+
+            results = scan_directory(folder)
+
+            metadata = results[str(test_file)]
+            file_info = test_file.stat()
+
+            self.assertEqual(
+                metadata["permissions"], "0640"
+            )
+
+            self.assertEqual(
+                metadata["uid"], file_info.st_uid
+            )
+
+            self.assertEqual(
+                metadata["gid"], file_info.st_gid
+            )
 
 
 if __name__ == "__main__":

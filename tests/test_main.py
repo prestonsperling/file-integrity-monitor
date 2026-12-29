@@ -19,7 +19,14 @@ class TestMain(unittest.TestCase):
         with patch("sys.argv", ["main.py", "check"]), \
              patch("main.load_baseline", return_value={}), \
              patch("main.scan_directory",
-                   return_value={"example.txt": "abc"}), \
+                   return_value={
+                       "example.txt": {
+                            "sha256": "a" * 64,
+                            "permissions": "0644",
+                            "uid": 501,
+                            "gid": 20
+                    } 
+                   }), \
              patch("main.log_changes"):
 
             self.assertEqual(main(), 1)
