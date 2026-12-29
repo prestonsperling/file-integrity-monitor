@@ -31,3 +31,8 @@ test_files/
 
 baseline_backup*json
 *.key
+
+# Baseline backups and temporary files
+baseline_backup*.json
+.fim-*.tmp
+*.key

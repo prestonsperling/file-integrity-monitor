@@ -5,6 +5,7 @@ from baseline import (
     BASELINE_PATH,
     save_baseline,
     load_baseline,
+    update_baseline,
     BaselineError,
     BaselineAuthenticationError
 )
@@ -78,10 +79,51 @@ def main():
                 return EXIT_CHANGES
             
             return EXIT_SUCCESS
+        
+        elif command == "update-baseline":
+            baseline = load_baseline()
+            current_files = scan_directory(folder_path)
+
+            added, modified, deleted, unchanged = compare_files(
+                baseline, current_files
+            )
+
+            if not (added or modified or deleted):
+                print("No changes to update")
+                return EXIT_SUCCESS
+            
+            print("\nBASELINE UPDATE REVIEW")
+            print("---------------------------")
+
+            for file_path in added:
+                print("[ADDED]", file_path)
+
+            for file_path in modified:
+                print("[MODIFIED]", file_path)
+
+            for file_path in deleted:
+                print("[DELETED]", file_path)
+
+            try:
+                confirmation = input(
+                    "Approve these changes? (yes/no): "
+                ).strip().lower()
+
+            except EOFError:
+                print("Baseline update cancelled.")
+                return EXIT_ERROR
+            
+            if confirmation != "yes":
+                print("Baseline update cancelled.")
+                return EXIT_ERROR
+            
+            update_baseline(current_files, baseline)
+
+            return EXIT_SUCCESS
 
         else:
             print("Unknown command.")
-            print("Usage: python3 main.py [baseline|check]")
+            print("Usage: python3 main.py [baseline|check|update-baseline]")
             return EXIT_ERROR
 
     except BaselineAuthenticationError as error:

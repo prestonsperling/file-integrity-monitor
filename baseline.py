@@ -1,3 +1,6 @@
+import os
+import tempfile
+import uuid
 import json
 import re
 import hmac
@@ -66,21 +69,53 @@ def generate_hmac(file_hashes, key):
     ).hexdigest()
     
 
-def save_baseline(file_hashes):
+def write_baseline(path, file_hashes, key, replace=False):
     if not validate_baseline(file_hashes):
         raise ValueError("Invalid baseline data.")
     
-    key = load_key()
-
     baseline = {
         "files": file_hashes,
         "hmac": generate_hmac(file_hashes, key)
     }
 
-    with open(BASELINE_PATH, "x") as file:
-        json.dump(baseline, file, indent=4)
+    temp_path = None
 
-    print("Authenticated baseline saved successfully.")
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            dir=path.parent,
+            prefix=".fim-",
+            suffix=".tmp",
+            delete=False,
+            encoding="utf-8"
+        ) as file:
+            
+            temp_path = Path(file.name)
+
+            json.dump(baseline, file, indent=4)
+
+            file.flush()
+            os.fsync(file.fileno())
+
+        if replace:
+            os.replace(temp_path, path)
+        else:
+            os.link(temp_path, path)
+
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+def save_baseline(file_hashes):
+    key = load_key()
+
+    write_baseline(
+        BASELINE_PATH,
+        file_hashes,
+        key
+    )
+
+    print("Authenicated baseline saved successfully.")
 
 
 def load_baseline():
@@ -131,4 +166,38 @@ def load_baseline():
     except (OSError, ValueError) as error:
         raise BaselineError(str(error)) from error
 
-        
+    
+def update_baseline(file_hashes, expected_baseline):
+    if not validate_baseline(file_hashes):
+        raise BaselineError("Invalid baseline data.")
+    
+    old_baseline = load_baseline()
+
+    if old_baseline != expected_baseline:
+        raise BaselineError(
+            "Baseline changed during update."
+        )
+    
+    key = load_key()
+
+    backup_path = BASELINE_PATH.with_name(
+        f"baseline_backup_{uuid.uuid4().hex}.json"
+    )
+
+    write_baseline(
+        backup_path,
+        old_baseline,
+        key
+    )
+
+    write_baseline(
+        BASELINE_PATH,
+        file_hashes,
+        key,
+        replace=True
+    )
+
+    print("Baseline backup saved:", backup_path)
+    print("Baseline updated successfully.")
+
+    return backup_path
