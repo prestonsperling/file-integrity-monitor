@@ -1,32 +1,43 @@
 import sys
-import json
-import os
 
 from scanner import scan_directory
-from baseline import save_baseline, load_baseline
+from baseline import (
+    BASELINE_PATH,
+    save_baseline,
+    load_baseline,
+    BaselineError,
+    BaselineAuthenticationError
+)
 from monitor import compare_files
 from logger import log_changes
 
 
 folder_path = "test_files"
 
+EXIT_SUCCESS = 0
+EXIT_CHANGES = 1
+EXIT_ERROR = 2
+EXIT_AUTH_FAILURE = 3
+
 def main():
     if len(sys.argv) != 2:
         print("Usage: python3 main.py [baseline|check]")
-        return
+        return EXIT_ERROR
     
     command = sys.argv[1]
 
     try:
         if command == "baseline":
-            if os.path.exists("baseline.json"):
+            if BASELINE_PATH.exists():
                 print("A baseline already exists.")
                 print("Delete or back up the old baseline first.")
-                return
+                return EXIT_ERROR
             
             current_files = scan_directory(folder_path)
             save_baseline(current_files)
             print("Files saved:", len(current_files))
+
+            return EXIT_SUCCESS
 
         elif command == "check":
             baseline = load_baseline()
@@ -63,12 +74,24 @@ def main():
             print("Deleted:", len(deleted))
             print("Unchanged:", len(unchanged))
 
+            if added or modified or deleted:
+                return EXIT_CHANGES
+            
+            return EXIT_SUCCESS
+
         else:
             print("Unknown command.")
             print("Usage: python3 main.py [baseline|check]")
+            return EXIT_ERROR
 
-    except (OSError, PermissionError) as error:
-        print("File system error:", error)
+    except BaselineAuthenticationError as error:
+        print("SECURITY ALERT:", error)
+        return EXIT_AUTH_FAILURE
+
+    except (BaselineError, OSError, ValueError) as error:
+        print("Error:", error)
+        return EXIT_ERROR
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

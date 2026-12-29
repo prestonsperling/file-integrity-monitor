@@ -4,6 +4,11 @@ import hmac
 import hashlib
 from pathlib import Path
 
+class BaselineError(Exception):
+    pass
+
+class BaselineAuthenticationError(BaselineError):
+    pass
 
 BASELINE_PATH = Path("baseline.json")
 
@@ -91,38 +96,39 @@ def load_baseline():
         stored_hmac = baseline.get("hmac")
 
         if not validate_baseline(file_hashes):
-            print("Error: Invalid baseline data.")
-            return None
+            raise BaselineError("Invalid baseline data.")
 
         if not isinstance(stored_hmac, str):
-            print("Error: Missing or invalid HMAC.")
-            return None
+            raise BaselineAuthenticationError(
+                "Missing or invalid HMAC"
+            )
         
         if not re.fullmatch(r"[a-f0-9]{64}", stored_hmac):
-            print("Error: Invalid HMAC format.")
-            return None
+            raise BaselineAuthenticationError(
+                "Invalid HMAC format"
+            )
         
         key = load_key()
         calculated_hmac = generate_hmac(file_hashes, key)
 
         if not hmac.compare_digest(stored_hmac, calculated_hmac):
-            print("SECURITT ALERT: Baseline authentication failed.")
-            return None
+            raise BaselineAuthenticationError(
+                "Baseline authentication failed."
+            )
     
         print("Baseline authentication sucessful.")
 
         return file_hashes
     
     except FileNotFoundError as error:
-        print("Error:", error)
-        return None
+        raise BaselineError(str(error)) from error
     
     except json.JSONDecodeError:
-        print("Error: Baseline file is invalid.")
-        return None
+        raise BaselineError(
+            "Baseline file is invalid."
+        ) from error
     
     except (OSError, ValueError) as error:
-        print("Error:", error)
-        return None
+        raise BaselineError(str(error)) from error
 
         

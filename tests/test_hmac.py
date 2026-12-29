@@ -4,7 +4,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from baseline import save_baseline, load_baseline
+from baseline import (
+    save_baseline,
+    load_baseline,
+    BaselineError,
+    BaselineAuthenticationError
+)
 
 
 class TestHMAC(unittest.TestCase):
@@ -62,28 +67,32 @@ class TestHMAC(unittest.TestCase):
             json.dumps(baseline)
         )
 
-        self.assertIsNone(load_baseline())
+        with self.assertRaises(BaselineAuthenticationError):
+            load_baseline()
 
     def test_wrong_key(self):
         save_baseline(self.file_hashes)
 
         self.key_path.write_bytes(b"b" * 32)
 
-        self.assertIsNone(load_baseline())
+        with self.assertRaises(BaselineAuthenticationError):
+            load_baseline()
 
     def test_missing_key(self):
         save_baseline(self.file_hashes)
 
         self.key_path.unlink()
 
-        self.assertIsNone(load_baseline())
+        with self.assertRaises(BaselineError):
+            load_baseline()
 
     def test_unsigned_baseline(self):
         self.baseline_path.write_text(
             json.dumps(self.file_hashes)
         )
 
-        self.assertIsNone(load_baseline())
+        with self.assertRaises(BaselineError):
+            load_baseline()
 
 
 if __name__ == "__main__":
