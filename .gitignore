@@ -25,3 +25,9 @@ test_files/
 # Local environment secrets
 .env
 .env.*
+
+#Cryptographic keys
+*.key
+
+baseline_backup*json
+*.key

@@ -1,5 +1,18 @@
 import json
 import re
+import hmac
+import hashlib
+from pathlib import Path
+
+
+BASELINE_PATH = Path("baseline.json")
+
+KEY_PATH = (
+    Path.home()
+    / ".config"
+    / "file_integrity_monitor"
+    / "baseline.key"
+)
 
 
 def validate_baseline(file_hashes):
@@ -19,32 +32,97 @@ def validate_baseline(file_hashes):
     return True
 
             
+def load_key():
+    if not KEY_PATH.exists():
+        raise FileNotFoundError("Secret key not found.")
+    
+    if KEY_PATH.stat().st_mode & 0o077:
+        raise PermissionError("Secret key permissions are too open.")
+    
+    key = KEY_PATH.read_bytes()
+
+    if len(key) != 32:
+        raise ValueError("Invalid secret key length")
+    
+    return key
+    
+
+def generate_hmac(file_hashes, key):
+    baseline_data = json.dumps(
+        file_hashes,
+        sort_keys=True,
+        separators=(",", ":")
+    ) .encode("utf-8")
+
+    return hmac.new(
+        key,
+        baseline_data,
+        hashlib.sha256
+    ).hexdigest()
+    
 
 def save_baseline(file_hashes):
     if not validate_baseline(file_hashes):
         raise ValueError("Invalid baseline data.")
     
-    with open("baseline.json", "w") as file:
-        json.dump(file_hashes, file, indent=4)
+    key = load_key()
 
-    print("Baseline saved successfully.")
+    baseline = {
+        "files": file_hashes,
+        "hmac": generate_hmac(file_hashes, key)
+    }
+
+    with open(BASELINE_PATH, "x") as file:
+        json.dump(baseline, file, indent=4)
+
+    print("Authenticated baseline saved successfully.")
 
 
 def load_baseline():
     try:
-        with open("baseline.json", "r") as file:
-            file_hashes = json.load(file)
+        with open(BASELINE_PATH, "r") as file:
+            baseline = json.load(file)
 
-        if not validate_baseline(file_hashes):
-            print("Error: Baseline contains invalid data.")
+        if not isinstance(baseline, dict):
+            print("Error: Invalid baseline structure.")
             return None
 
+        file_hashes = baseline.get("files")
+        stored_hmac = baseline.get("hmac")
+
+        if not validate_baseline(file_hashes):
+            print("Error: Invalid baseline data.")
+            return None
+
+        if not isinstance(stored_hmac, str):
+            print("Error: Missing or invalid HMAC.")
+            return None
+        
+        if not re.fullmatch(r"[a-f0-9]{64}", stored_hmac):
+            print("Error: Invalid HMAC format.")
+            return None
+        
+        key = load_key()
+        calculated_hmac = generate_hmac(file_hashes, key)
+
+        if not hmac.compare_digest(stored_hmac, calculated_hmac):
+            print("SECURITT ALERT: Baseline authentication failed.")
+            return None
+    
+        print("Baseline authentication sucessful.")
+
         return file_hashes
-            
-    except FileNotFoundError:
-        print("error: No baseline found.")
+    
+    except FileNotFoundError as error:
+        print("Error:", error)
         return None
     
     except json.JSONDecodeError:
         print("Error: Baseline file is invalid.")
         return None
+    
+    except (OSError, ValueError) as error:
+        print("Error:", error)
+        return None
+
+        
