@@ -81,6 +81,18 @@ class TestMain(unittest.TestCase):
 
             self.assertEqual(main(), 2)
 
+    def test_watch_no_changes(self):
+        with patch("sys.argv", ["main.py", "watch"]), \
+             patch("main.watch_directory", return_value=False):
+
+            self.assertEqual(main(), 0)
+
+    def test_watch_changes_detected(self):
+        with patch("sys.argv", ["main.py", "watch"]), \
+             patch("main.watch_directory", return_value=True):
+
+            self.assertEqual(main(), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

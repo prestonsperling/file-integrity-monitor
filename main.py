@@ -11,6 +11,7 @@ from baseline import (
 )
 from monitor import compare_files, describe_changes
 from logger import log_changes
+from watcher import watch_directory
 
 
 folder_path = "test_files"
@@ -128,10 +129,18 @@ def main():
             update_baseline(current_files, baseline)
 
             return EXIT_SUCCESS
+        
+        elif command == "watch":
+            detected_changes = watch_directory(folder_path)
+
+            if detected_changes:
+                return EXIT_CHANGES
+
+            return EXIT_SUCCESS
 
         else:
             print("Unknown command.")
-            print("Usage: python3 main.py [baseline|check|update-baseline]")
+            print("Usage: python3 main.py [baseline|check|update-baseline|watch]")
             return EXIT_ERROR
 
     except BaselineAuthenticationError as error:

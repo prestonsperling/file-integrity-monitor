@@ -143,7 +143,7 @@ def save_baseline(file_hashes):
     print("Authenicated baseline saved successfully.")
 
 
-def load_baseline():
+def load_baseline(announce=True):
     try:
         with open(BASELINE_PATH, "r") as file:
             baseline = json.load(file)
@@ -176,7 +176,8 @@ def load_baseline():
                 "Baseline authentication failed."
             )
     
-        print("Baseline authentication sucessful.")
+        if announce:
+            print("Baseline authentication successful.")
 
         return file_hashes
     
