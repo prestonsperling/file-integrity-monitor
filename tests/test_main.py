@@ -1,6 +1,7 @@
+import io
 import unittest
 from unittest.mock import patch
-
+from contextlib import redirect_stdout
 from main import main
 from baseline import BaselineError, BaselineAuthenticationError
 
@@ -92,6 +93,99 @@ class TestMain(unittest.TestCase):
              patch("main.watch_directory", return_value=True):
 
             self.assertEqual(main(), 1)
+
+    def test_help_command(self):
+        with patch("sys.argv", ["main.py", "--help"]), \
+             redirect_stdout(io.StringIO()) as output:
+
+            self.assertEqual(main(), 0)
+            self.assertIn("Python File Integrity Monitor",
+                          output.getvalue())
+
+    def test_custom_watch_interval(self):
+        with patch(
+            "sys.argv",
+            ["main.py", "watch", "--interval", "10"]
+        ), patch(
+            "main.watch_directory",
+            return_value=False
+        ) as watcher:
+
+            self.assertEqual(main(), 0)
+
+            watcher.assert_called_once_with(
+                "test_files",
+                interval=10.0
+            )
+
+    def test_invalid_interval(self):
+        for value in ["0", "-5", "abc", "inf", "nan"]:
+            with self.subTest(interval=value):
+                with patch(
+                    "sys.argv",
+                    ["main.py", "watch", "--interval", value]
+                ):
+                    self.assertEqual(main(), 2)
+
+    def test_invalid_check_option(self):
+        with patch(
+            "sys.argv",
+            ["main.py", "check", "--interval", "10"]
+        ):
+            self.assertEqual(main(), 2)
+
+    def test_changes_only(self):
+        baseline = {
+            "example.txt": {
+                "sha256": "a" * 64,
+                "permissions": "0644",
+                "uid": 501,
+                "gid": 20
+            }
+        }
+
+        with patch(
+            "sys.argv",
+            ["main.py", "check", "--changes-only"]
+        ), patch(
+            "main.load_baseline",
+            return_value=baseline
+        ), patch(
+            "main.scan_directory",
+            return_value=baseline
+        ), patch(
+            "main.log_changes"
+        ), redirect_stdout(io.StringIO()) as output:
+
+            self.assertEqual(main(), 0)
+            self.assertNotIn("[OK]", output.getvalue())
+            self.assertIn("Unchanged: 1", output.getvalue())
+
+    def test_default_check_output(self):
+        baseline = {
+            "example.txt": {
+                "sha256": "a" * 64,
+                "permissions": "0644",
+                "uid": 501,
+                "gid": 20
+            }
+        }
+
+        with patch(
+            "sys.argv",
+            ["main.py", "check"]
+        ), patch(
+            "main.load_baseline",
+            return_value=baseline
+        ), patch(
+            "main.scan_directory",
+            return_value=baseline
+        ), patch(
+            "main.log_changes"
+        ), redirect_stdout(io.StringIO()) as output:
+
+            self.assertEqual(main(), 0)
+            self.assertIn("[OK]", output.getvalue())
 
 
 if __name__ == "__main__":

@@ -58,9 +58,15 @@ class TestWatcher(unittest.TestCase):
 
             self.assertTrue(result)
 
-            logger.assert_called_once_with(
-                ["example.txt"], [], []
-            )
+            logger.assert_called_once_with([
+                {
+                    "event_type": "ADDED",
+                    "path": "example.txt",
+                    "severity": "LOW",
+                    "details": []
+                }
+            ])
+                       
 
     def test_monitoring_loop(self):
         current = {"example.txt": self.metadata}

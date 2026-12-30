@@ -7,6 +7,7 @@ from baseline import load_baseline, BaselineError
 from scanner import scan_directory
 from monitor import compare_files, describe_changes
 from logger import log_changes
+from alerts import build_alerts, format_alert
 
 
 class ChangeHandler(FileSystemEventHandler):
@@ -32,25 +33,18 @@ def report_changes(previous, current):
     if not (added or modified or deleted):
         return False
 
-    for file_path in added:
-        print(f"[ADDED] {file_path}", flush=True)
+    alerts = build_alerts(
+        previous,
+        current,
+        added,
+        modified,
+        deleted
+    )
 
-    for file_path in modified:
-        changes = describe_changes(
-            previous[file_path],
-            current[file_path]
-        )
+    for alert in alerts:
+        print(format_alert(alert), flush=True)
 
-        print(
-            f"[MODIFIED] {file_path} "
-            f"({', '.join(changes)})",
-            flush=True
-        )
-
-    for file_path in deleted:
-        print(f"[DELETED] {file_path}", flush=True)
-
-    log_changes(added, modified, deleted)
+    log_changes(alerts)
 
     return True
 

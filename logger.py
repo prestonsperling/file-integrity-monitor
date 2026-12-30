@@ -1,5 +1,5 @@
 import logging
-
+from alerts import format_alert
 
 logging.basicConfig(
     filename="security.log",
@@ -8,12 +8,20 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S"
 )
 
-def log_changes(added, modified, deleted):
-    for file_path in added:
-        logging.warning(f"ADDED: {file_path}")
+LOG_LEVELS = {
+    "LOW": logging.INFO,
+    "MEDIUM": logging.WARNING,
+    "HIGH": logging.ERROR,
+    "CRITICAL": logging.CRITICAL
+}
 
-    for file_path in modified:
-        logging.warning(f"MODIFIED: {file_path}")
+def log_changes(alerts):
+    for alert in alerts:
+        level = LOG_LEVELS[alert["severity"]]
 
-    for file_path in deleted:
-        logging.warning(f"DELETED: {file_path}")
+        logging.log(
+            level,
+            "%s",
+            format_alert(alert)
+        )
+    
