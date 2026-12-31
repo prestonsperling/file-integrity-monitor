@@ -36,3 +36,10 @@ baseline_backup*json
 baseline_backup*.json
 .fim-*.tmp
 *.key
+
+# Structured security event logs
+security_events.jsonl
+
+#Coverage reports
+.coverage
+htmlcov/

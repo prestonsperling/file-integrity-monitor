@@ -125,7 +125,9 @@ class TestAlerts(unittest.TestCase):
             "[LOW] [ADDED] example.txt"
         )
 
-        with patch("logger.logging.log") as mock_log:
+        with patch("logger.logging.log") as mock_log, \
+            patch("logger.write_json_event") as mock_json:
+
             log_changes(alerts)
 
             mock_log.assert_called_once_with(
@@ -134,7 +136,8 @@ class TestAlerts(unittest.TestCase):
                 "[LOW] [ADDED] example.txt"
             )
 
+            mock_json.assert_called_once_with(alerts[0])
+
 
 if __name__ == "__main__":
     unittest.main()
-    
