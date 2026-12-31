@@ -4,6 +4,7 @@ from unittest.mock import patch
 from contextlib import redirect_stdout
 from main import main
 from baseline import BaselineError, BaselineAuthenticationError
+from config import make_scope
 
 
 class TestMain(unittest.TestCase):
@@ -113,9 +114,13 @@ class TestMain(unittest.TestCase):
 
             self.assertEqual(main(), 0)
 
+            scope = make_scope("test_files")
+
             watcher.assert_called_once_with(
-                "test_files",
-                interval=10.0
+                scope["directory"],
+                interval=10.0,
+                exclusions=scope["exclusions"],
+                scope=scope
             )
 
     def test_invalid_interval(self):

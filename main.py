@@ -15,9 +15,9 @@ from monitor import compare_files, describe_changes
 from logger import log_changes
 from watcher import watch_directory
 from alerts import build_alerts, format_alert
+from config import make_scope
 
 
-folder_path = "test_files"
 
 EXIT_SUCCESS = 0
 EXIT_CHANGES = 1
@@ -49,7 +49,7 @@ def create_parser():
         required=True
     )
 
-    subparsers.add_parser(
+    baseline_parser = subparsers.add_parser(
         "baseline",
         help="Create an authenticated baseline"
     )
@@ -77,10 +77,29 @@ def create_parser():
         help="Periodic scan interval in seconds (default: 5)"
     )
 
-    subparsers.add_parser(
+    update_parser = subparsers.add_parser(
         "update-baseline",
         help="Review and approve baseline changes"
     )
+
+    for command_parser in (
+        baseline_parser,
+        check_parser,
+        watch_parser,
+        update_parser
+    ):
+        command_parser.add_argument(
+            "--directory",
+            default="test_files",
+            help="Directory to monitor"
+        )
+
+        command_parser.add_argument(
+            "--exclude",
+            action="append",
+            default=[],
+            help="File or directory pattern to exclude"
+        )
 
     return parser
 
@@ -95,25 +114,30 @@ def main():
     command = args.command
 
     try:
+        scope = make_scope(args.directory, args.exclude)
+
+        folder_path = scope["directory"]
+        exclusions = scope["exclusions"]
+
         if command == "baseline":
             if BASELINE_PATH.exists():
                 print("A baseline already exists.")
                 print("Delete or back up the old baseline first.")
                 return EXIT_ERROR
             
-            current_files = scan_directory(folder_path)
-            save_baseline(current_files)
+            current_files = scan_directory(folder_path, exclusions)
+            save_baseline(current_files, scope = scope)
             print("Files saved:", len(current_files))
 
             return EXIT_SUCCESS
 
         elif command == "check":
-            baseline = load_baseline()
+            baseline = load_baseline(scope=scope)
 
             if baseline is None:
                 return 
             
-            current_files = scan_directory(folder_path)
+            current_files = scan_directory(folder_path, exclusions)
 
             added, modified, deleted, unchanged = compare_files(
                 baseline, current_files
@@ -151,8 +175,8 @@ def main():
             return EXIT_SUCCESS
         
         elif command == "update-baseline":
-            baseline = load_baseline()
-            current_files = scan_directory(folder_path)
+            baseline = load_baseline(scope=scope)
+            current_files = scan_directory(folder_path, exclusions)
 
             added, modified, deleted, unchanged = compare_files(
                 baseline, current_files
@@ -181,14 +205,16 @@ def main():
                 print("Baseline update cancelled.")
                 return EXIT_ERROR
             
-            update_baseline(current_files, baseline)
+            update_baseline(current_files, baseline, scope=scope)
 
             return EXIT_SUCCESS
         
         elif command == "watch":
             detected_changes = watch_directory(
                 folder_path,
-                interval=args.interval
+                interval=args.interval,
+                exclusions=exclusions,
+                scope=scope
             )
 
             if detected_changes:

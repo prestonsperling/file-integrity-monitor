@@ -80,9 +80,12 @@ def load_key():
     return key
     
 
-def generate_hmac(file_hashes, key):
+def generate_hmac(file_hashes, key, scope=None):
     baseline_data = json.dumps(
-        file_hashes,
+        {
+            "files": file_hashes,
+            "scope": scope
+        },
         sort_keys=True,
         separators=(",", ":")
     ) .encode("utf-8")
@@ -94,13 +97,14 @@ def generate_hmac(file_hashes, key):
     ).hexdigest()
     
 
-def write_baseline(path, file_hashes, key, replace=False):
+def write_baseline(path, file_hashes, key, replace=False, scope=None):
     if not validate_baseline(file_hashes):
         raise ValueError("Invalid baseline data.")
     
     baseline = {
         "files": file_hashes,
-        "hmac": generate_hmac(file_hashes, key)
+        "scope": scope,
+        "hmac": generate_hmac(file_hashes, key, scope)
     }
 
     temp_path = None
@@ -131,19 +135,20 @@ def write_baseline(path, file_hashes, key, replace=False):
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
 
-def save_baseline(file_hashes):
+def save_baseline(file_hashes, scope=None):
     key = load_key()
 
     write_baseline(
         BASELINE_PATH,
         file_hashes,
-        key
+        key,
+        scope=scope
     )
 
     print("Authenicated baseline saved successfully.")
 
 
-def load_baseline(announce=True):
+def load_baseline(announce=True, scope=None):
     try:
         with open(BASELINE_PATH, "r") as file:
             baseline = json.load(file)
@@ -168,16 +173,38 @@ def load_baseline(announce=True):
                 "Invalid HMAC format"
             )
         
+        if "scope" not in baseline:
+            raise BaselineError(
+                "Baseline uses an older format."
+        )
+
+        stored_scope = baseline["scope"]
+
         key = load_key()
-        calculated_hmac = generate_hmac(file_hashes, key)
+
+        calculated_hmac = generate_hmac(
+            file_hashes,
+            key,
+            stored_scope
+        )
 
         if not hmac.compare_digest(stored_hmac, calculated_hmac):
             raise BaselineAuthenticationError(
                 "Baseline authentication failed."
             )
+        
+        if stored_scope != scope:
+            raise BaselineError(
+                "Monitoring configuration does not match baseline."
+            )
     
         if announce:
             print("Baseline authentication successful.")
+
+        if stored_scope != scope:
+            raise BaselineError(
+                "Monitoring configuration does not match baseline."
+            )
 
         return file_hashes
     
@@ -193,11 +220,11 @@ def load_baseline(announce=True):
         raise BaselineError(str(error)) from error
 
     
-def update_baseline(file_hashes, expected_baseline):
+def update_baseline(file_hashes, expected_baseline, scope=None):
     if not validate_baseline(file_hashes):
         raise BaselineError("Invalid baseline data.")
     
-    old_baseline = load_baseline()
+    old_baseline = load_baseline(scope=scope)
 
     if old_baseline != expected_baseline:
         raise BaselineError(
@@ -213,14 +240,16 @@ def update_baseline(file_hashes, expected_baseline):
     write_baseline(
         backup_path,
         old_baseline,
-        key
+        key,
+        scope=scope
     )
 
     write_baseline(
         BASELINE_PATH,
         file_hashes,
         key,
-        replace=True
+        replace=True,
+        scope=scope
     )
 
     print("Baseline backup saved:", backup_path)

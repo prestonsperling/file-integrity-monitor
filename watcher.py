@@ -49,8 +49,13 @@ def report_changes(previous, current):
     return True
 
 
-def watch_directory(folder_path, interval=5):
-    baseline = load_baseline()
+def watch_directory(
+        folder_path, 
+        interval=5,
+        exclusions=(),
+        scope=None
+    ):
+    baseline = load_baseline(scope=scope)
 
     previous = baseline
     detected_changes = False
@@ -74,13 +79,13 @@ def watch_directory(folder_path, interval=5):
         print("Press Ctrl+C to stop monitoring.\n")
 
         while True:
-            if load_baseline(announce=False) != baseline:
+            if load_baseline(announce=False, scope=scope) != baseline:
                 raise BaselineError(
                     "Baseline changed during monitoring. "
                     "Restart the monitor."
                 )
 
-            current = scan_directory(folder_path)
+            current = scan_directory(folder_path, exclusions)
 
             if report_changes(previous, current):
                 detected_changes = True

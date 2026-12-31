@@ -136,6 +136,42 @@ class TestStorage(unittest.TestCase):
                 {}
             )
 
+    def test_scope_mismatch(self):
+        scope = {
+            "directory": "/example",
+            "exclusions": ["*.tmp"]
+        }
+
+        save_baseline(self.original, scope=scope)
+
+        different_scope = {
+            "directory": "/different",
+            "exclusions": ["*.tmp"]
+        }
+
+        with self.assertRaises(BaselineError):
+            load_baseline(scope=different_scope)
+
+    def test_tampered_scope(self):
+        scope = {
+            "directory": "/example",
+            "exclusions": []
+        }
+
+        save_baseline(self.original, scope=scope)
+
+        baseline = json.loads(
+            self.baseline_path.read_text()
+        )
+
+        baseline["scope"]["directory"] = "/modified"
+
+        self.baseline_path.write_text(
+            json.dumps(baseline)
+        )
+
+        with self.assertRaises(BaselineAuthenticationError):
+            load_baseline(scope=scope)
 
 if __name__ == "__main__":
     unittest.main()

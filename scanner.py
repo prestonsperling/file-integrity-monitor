@@ -1,9 +1,10 @@
 import os
 import stat
 from hashing import hash_file
+from config import is_excluded
 
 
-def scan_directory(folder_path):
+def scan_directory(folder_path, exclusions=()):
     root_info = os.lstat(folder_path)
 
     if not stat.S_ISDIR(root_info.st_mode):
@@ -23,6 +24,11 @@ def scan_directory(folder_path):
     ):
         for folder in folders[:]:
             folder_name = os.path.join(root, folder)
+            
+            if is_excluded(folder_name, folder_path, exclusions):
+                folders.remove(folder)
+                continue
+
             folder_info = os.lstat(folder_name)
 
             if not stat.S_ISDIR(folder_info.st_mode):
@@ -31,6 +37,9 @@ def scan_directory(folder_path):
         
         for filename in files:
             file_path = os.path.join(root, filename)
+
+            if is_excluded(file_path, folder_path, exclusions):
+                continue
 
             try:
                 file_info = os.lstat(file_path)
