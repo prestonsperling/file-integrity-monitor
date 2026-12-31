@@ -155,7 +155,6 @@ def load_baseline(announce=True, scope=None):
 
         if not isinstance(baseline, dict):
             print("Error: Invalid baseline structure.")
-            return None
 
         file_hashes = baseline.get("files")
         stored_hmac = baseline.get("hmac")
@@ -211,7 +210,7 @@ def load_baseline(announce=True, scope=None):
     except FileNotFoundError as error:
         raise BaselineError(str(error)) from error
     
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as error:
         raise BaselineError(
             "Baseline file is invalid."
         ) from error

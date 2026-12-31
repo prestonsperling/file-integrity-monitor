@@ -189,6 +189,14 @@ def main():
             print("\nBASELINE UPDATE REVIEW")
             print("---------------------------")
 
+            alerts = build_alerts(
+                baseline,
+                current_files,
+                added,
+                modified,
+                deleted
+            )
+
             for alert in alerts:
                 print(format_alert(alert))
 

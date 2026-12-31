@@ -75,6 +75,6 @@ def log_changes(alerts):
 
         message = format_alert(alert)
         message = message.replace("\n", "\\n")
-        message = message.replace("\r,", "\\r")
+        message = message.replace("\r", "\\r")
 
         logging.log(level, "%s", message)
